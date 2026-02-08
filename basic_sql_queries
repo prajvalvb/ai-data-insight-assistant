@@ -1,0 +1,53 @@
+import os
+import sqlite3
+from openai import AzureOpenAI
+from dotenv import load_dotenv
+
+load_dotenv()
+
+# Azure OpenAI client
+client = AzureOpenAI(
+    api_key=os.getenv("AZURE_OPENAI_KEY"),
+    api_version=os.getenv("AZURE_OPENAI_API_VERSION"),
+    azure_endpoint=os.getenv("AZURE_OPENAI_ENDPOINT")
+)
+
+deployment = os.getenv("AZURE_OPENAI_DEPLOYMENT")
+
+# Fetch SQL data
+conn = sqlite3.connect("sales.db")
+cursor = conn.cursor()
+
+cursor.execute("""
+SELECT category, SUM(revenue) as total_revenue
+FROM sales
+GROUP BY category
+""")
+
+data = cursor.fetchall()
+conn.close()
+
+# Convert SQL result to text
+data_text = "\n".join([f"{row[0]}: {row[1]}" for row in data])
+
+# Ask AI to analyze
+response = client.chat.completions.create(
+    model=deployment,
+    messages=[
+        {"role": "system", "content": "You are a data analyst."},
+        {
+            "role": "user",
+            "content": f"""
+Here is revenue data by category:
+
+{data_text}
+
+Explain key insights in simple business terms.
+"""
+        }
+    ],
+    temperature=0.3
+)
+
+print("\nAI Insight:\n")
+print(response.choices[0].message.content)

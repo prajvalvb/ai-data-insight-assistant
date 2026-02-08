@@ -1,0 +1,35 @@
+import sqlite3
+
+conn = sqlite3.connect('sales.db')
+cursor = conn.cursor()
+
+#Create table
+cursor.execute("""
+CREATE TABLE IF NOT EXISTS sales (
+    id INTEGER PRIMARY KEY,
+    product TEXT,
+    category TEXT,
+    revenue INTEGER,
+    region TEXT
+)
+""")
+
+# Insert sample data
+data = [
+    ("Laptop", "Electronics", 1200, "Europe"),
+    ("Phone", "Electronics", 800, "Asia"),
+    ("Chair", "Furniture", 300, "Europe"),
+    ("Table", "Furniture", 450, "US"),
+    ("Headphones", "Electronics", 150, "US")
+]
+
+cursor.executemany(
+    "INSERT INTO sales (product, category, revenue, region) VALUES (?, ?, ?, ?)",
+    data
+)
+
+conn.commit()
+conn.close()
+
+print("Database created successfully!")
+
